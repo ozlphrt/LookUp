@@ -40,5 +40,12 @@ Real-time flight tracking visualization application showing live aircraft positi
 - Multiple airport support
 - Performance metrics dashboard
 
+## Release Links
+
+### v0.1.0
+- **Tree:** https://github.com/ozlphrt/LookUp/tree/v0.1.0
+- **Release:** https://github.com/ozlphrt/LookUp/releases/tag/v0.1.0
+- **Repository:** https://github.com/ozlphrt/LookUp
+
 
 
