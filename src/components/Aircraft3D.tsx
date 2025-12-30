@@ -38,33 +38,34 @@ export function Aircraft3D({ aircraft }: Aircraft3DProps) {
   
   return (
     <group position={[x, y, z]} rotation={[0, rotationY, 0]}>
-      {/* Small marker sphere at aircraft position */}
+      {/* Larger marker sphere at aircraft position for visibility */}
       <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[100, 8, 8]} />
-        <meshStandardMaterial color="#4a9b4a" emissive="#4a9b4a" emissiveIntensity={0.6} />
+        <sphereGeometry args={[200, 16, 16]} />
+        <meshStandardMaterial color="#4a9b4a" emissive="#4a9b4a" emissiveIntensity={0.8} />
       </mesh>
       
+      {/* Simplified aircraft model - larger scale */}
       <mesh ref={meshRef}>
         {/* Fuselage */}
-        <cylinderGeometry args={[15, 15, 80, 8]} />
+        <cylinderGeometry args={[30, 30, 160, 8]} />
         <meshStandardMaterial color="#4a9b4a" emissive="#4a9b4a" emissiveIntensity={0.7} />
       </mesh>
       
       {/* Wings */}
       <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <boxGeometry args={[150, 3, 25]} />
+        <boxGeometry args={[300, 6, 50]} />
         <meshStandardMaterial color="#4a9b4a" emissive="#4a9b4a" emissiveIntensity={0.7} />
       </mesh>
       
       {/* Tail */}
-      <mesh position={[0, 25, -35]}>
-        <boxGeometry args={[8, 40, 12]} />
+      <mesh position={[0, 50, -70]}>
+        <boxGeometry args={[16, 80, 24]} />
         <meshStandardMaterial color="#4a9b4a" emissive="#4a9b4a" emissiveIntensity={0.7} />
       </mesh>
       
       {/* Nose cone */}
-      <mesh position={[0, 0, 40]}>
-        <coneGeometry args={[15, 25, 8]} />
+      <mesh position={[0, 0, 80]}>
+        <coneGeometry args={[30, 50, 8]} />
         <meshStandardMaterial color="#4a9b4a" emissive="#4a9b4a" emissiveIntensity={0.7} />
       </mesh>
     </group>

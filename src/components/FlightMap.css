@@ -106,8 +106,8 @@
 
 .blip-container {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -115,13 +115,13 @@
 
 .aircraft-shape {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   transform-origin: center center;
-  filter: drop-shadow(0 0 2px #4a9b4a) drop-shadow(0 0 4px rgba(74, 155, 74, 0.5));
+  filter: drop-shadow(0 0 3px #4a9b4a) drop-shadow(0 0 6px rgba(74, 155, 74, 0.6));
   animation: pulse 2s infinite;
 }
 
@@ -268,5 +268,189 @@
   font-weight: bold;
   font-size: 0.8rem;
   text-align: right;
+}
+
+/* Location Search */
+.location-search {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.location-search input {
+  padding: 0.5rem 1rem;
+  background: rgba(0, 0, 0, 0.85);
+  border: 2px solid #4a9b4a;
+  color: #4a9b4a;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  width: 300px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.location-search input::placeholder {
+  color: #3a7a3a;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.location-search input:focus {
+  outline: none;
+  border-color: #5aab5a;
+  box-shadow: 0 0 10px rgba(74, 155, 74, 0.3);
+}
+
+.location-search input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.search-loading {
+  color: #ffaa00;
+  font-size: 0.7rem;
+  font-family: 'Courier New', monospace;
+  animation: blink 1s infinite;
+}
+
+/* Airport List Dropdown */
+.airport-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 0.25rem;
+  background: rgba(0, 0, 0, 0.95);
+  border: 2px solid #4a9b4a;
+  max-height: 300px;
+  overflow-y: auto;
+  z-index: 2000;
+  min-width: 300px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+}
+
+.airport-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(74, 155, 74, 0.2);
+  transition: background 0.2s;
+}
+
+.airport-item:hover {
+  background: rgba(74, 155, 74, 0.1);
+}
+
+.airport-item:last-child {
+  border-bottom: none;
+}
+
+.airport-name {
+  color: #4a9b4a;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.airport-item:hover .airport-name {
+  color: #5aab5a;
+}
+
+/* Aircraft Details Panel */
+.aircraft-details-panel {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  width: 350px;
+  max-height: 80vh;
+  background: rgba(0, 0, 0, 0.95);
+  border: 2px solid #4a9b4a;
+  z-index: 2000;
+  font-family: 'Courier New', monospace;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+}
+
+.details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 2px solid #4a9b4a;
+  background: rgba(74, 155, 74, 0.1);
+}
+
+.details-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #4a9b4a;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.details-close {
+  background: transparent;
+  border: 2px solid #4a9b4a;
+  color: #4a9b4a;
+  width: 32px;
+  height: 32px;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-family: 'Courier New', monospace;
+}
+
+.details-close:hover {
+  background: rgba(74, 155, 74, 0.2);
+  color: #5aab5a;
+  border-color: #5aab5a;
+}
+
+.details-content {
+  padding: 1rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.details-section {
+  margin-bottom: 1.5rem;
+}
+
+.details-section:last-child {
+  margin-bottom: 0;
+}
+
+.details-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(74, 155, 74, 0.2);
+}
+
+.details-row:last-child {
+  border-bottom: none;
+}
+
+.details-label {
+  color: #3a7a3a;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  min-width: 120px;
+}
+
+.details-value {
+  color: #4a9b4a;
+  font-size: 0.85rem;
+  font-weight: bold;
+  text-align: right;
+  flex: 1;
 }
 

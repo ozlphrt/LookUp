@@ -1,21 +1,29 @@
 import { AircraftState, OpenSkyResponse } from '../types/flight'
 
-// Seattle-Tacoma area bounds
-const SEA_BOUNDS = {
-  lamin: 47.2, // South
-  lamax: 47.7, // North
-  lomin: -122.5, // West
-  lomax: -122.1, // East
+export interface Bounds {
+  lamin: number // South
+  lamax: number // North
+  lomin: number // West
+  lomax: number // East
+}
+
+// Default Seattle-Tacoma area bounds
+const DEFAULT_BOUNDS: Bounds = {
+  lamin: 47.2,
+  lamax: 47.7,
+  lomin: -122.5,
+  lomax: -122.1,
 }
 
 const OPENSKY_API = 'https://opensky-network.org/api'
 
-export async function fetchAircraftStates(): Promise<AircraftState[]> {
+export async function fetchAircraftStates(bounds?: Bounds): Promise<AircraftState[]> {
+  const useBounds = bounds || DEFAULT_BOUNDS
   const url = new URL(`${OPENSKY_API}/states/all`)
-  url.searchParams.append('lamin', SEA_BOUNDS.lamin.toString())
-  url.searchParams.append('lamax', SEA_BOUNDS.lamax.toString())
-  url.searchParams.append('lomin', SEA_BOUNDS.lomin.toString())
-  url.searchParams.append('lomax', SEA_BOUNDS.lomax.toString())
+  url.searchParams.append('lamin', useBounds.lamin.toString())
+  url.searchParams.append('lamax', useBounds.lamax.toString())
+  url.searchParams.append('lomin', useBounds.lomin.toString())
+  url.searchParams.append('lomax', useBounds.lomax.toString())
 
   try {
     const response = await fetch(url.toString())

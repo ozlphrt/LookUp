@@ -1,0 +1,85 @@
+.flight-scene-3d-container {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #001a00;
+  font-family: 'Courier New', 'Consolas', monospace;
+  overflow: hidden;
+}
+
+.loading-overlay,
+.error-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 26, 0, 0.9);
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.loading-spinner,
+.error-message {
+  padding: 1rem 2rem;
+  background: rgba(0, 0, 0, 0.9);
+  border: 2px solid #4a9b4a;
+  color: #4a9b4a;
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.error-message {
+  color: #ffaa00;
+  border-color: #ffaa00;
+}
+
+.atc-status-bar {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: rgba(0, 0, 0, 0.85);
+  border: 2px solid #4a9b4a;
+  z-index: 1000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  color: #4a9b4a;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.status-item {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.status-label {
+  color: #3a7a3a;
+  font-weight: normal;
+}
+
+.status-value {
+  color: #4a9b4a;
+  font-weight: bold;
+}
+
+.status-update {
+  color: #ffaa00;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+

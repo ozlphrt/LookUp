@@ -1,6 +1,6 @@
 # Flight Radar Application
 
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Status:** Initial Development  
 **Focus Area:** Seattle-Tacoma International Airport (SEA)
 
@@ -42,10 +42,14 @@ Real-time flight tracking visualization application showing live aircraft positi
 
 ## Release Links
 
+### v0.2.0
+- **Tree:** https://github.com/ozlphrt/LookUp/tree/v0.2.0
+- **Release:** https://github.com/ozlphrt/LookUp/releases/tag/v0.2.0
+- **Repository:** https://github.com/ozlphrt/LookUp
+
 ### v0.1.0
 - **Tree:** https://github.com/ozlphrt/LookUp/tree/v0.1.0
 - **Release:** https://github.com/ozlphrt/LookUp/releases/tag/v0.1.0
-- **Repository:** https://github.com/ozlphrt/LookUp
 
 
 
