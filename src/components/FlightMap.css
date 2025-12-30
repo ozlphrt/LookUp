@@ -1,0 +1,272 @@
+.flight-map-container {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #001a00;
+  font-family: 'Courier New', 'Consolas', monospace;
+}
+
+/* ATC Radar Background Overlay */
+.flight-map-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: 
+    radial-gradient(circle at center, transparent 0%, rgba(74, 155, 74, 0.03) 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 50px, rgba(74, 155, 74, 0.02) 50px, rgba(74, 155, 74, 0.02) 51px),
+    repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(74, 155, 74, 0.02) 50px, rgba(74, 155, 74, 0.02) 51px);
+  pointer-events: none;
+  z-index: 100;
+}
+
+.loading-overlay,
+.error-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 26, 0, 0.9);
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.loading-spinner,
+.error-message {
+  padding: 1rem 2rem;
+  background: rgba(0, 0, 0, 0.9);
+  border: 2px solid #4a9b4a;
+  color: #4a9b4a;
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.error-message {
+  color: #ffaa00;
+  border-color: #ffaa00;
+}
+
+.atc-status-bar {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: rgba(0, 0, 0, 0.85);
+  border: 2px solid #4a9b4a;
+  z-index: 1000;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  color: #4a9b4a;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.status-item {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.status-label {
+  color: #3a7a3a;
+  font-weight: normal;
+}
+
+.status-value {
+  color: #4a9b4a;
+  font-weight: bold;
+}
+
+.status-update {
+  color: #ffaa00;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Radar Blip Styling */
+.radar-blip {
+  background: transparent;
+  border: none;
+}
+
+.blip-container {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aircraft-shape {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  filter: drop-shadow(0 0 2px #4a9b4a) drop-shadow(0 0 4px rgba(74, 155, 74, 0.5));
+  animation: pulse 2s infinite;
+}
+
+.aircraft-shape svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes pulse {
+  0%, 100% { 
+    opacity: 1;
+    filter: drop-shadow(0 0 3px #4a9b4a) drop-shadow(0 0 6px rgba(74, 155, 74, 0.6));
+  }
+  50% { 
+    opacity: 0.7;
+    filter: drop-shadow(0 0 4px #4a9b4a) drop-shadow(0 0 8px rgba(74, 155, 74, 0.8));
+  }
+}
+
+.blip-alt {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 8px;
+  color: #4a9b4a;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+
+/* Compass Rose */
+.compass-rose {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 120px;
+  height: 120px;
+  border: 2px solid #4a9b4a;
+  border-radius: 50%;
+  z-index: 1000;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.compass-direction {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 0 0;
+  width: 60px;
+  height: 2px;
+  margin-top: -1px;
+}
+
+.compass-direction span {
+  position: absolute;
+  right: -20px;
+  top: -8px;
+  font-size: 10px;
+  color: #4a9b4a;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+/* Radar Sweep */
+.radar-sweep {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(74, 155, 74, 0.1) 45%,
+    rgba(74, 155, 74, 0.3) 50%,
+    rgba(74, 155, 74, 0.1) 55%,
+    transparent 100%
+  );
+  transform-origin: center top;
+  z-index: 150;
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(74, 155, 74, 0.5);
+}
+
+/* ATC Popup Styling */
+:global(.atc-popup .leaflet-popup-content-wrapper) {
+  background: rgba(0, 0, 0, 0.95);
+  border: 2px solid #4a9b4a;
+  border-radius: 0;
+  color: #4a9b4a;
+  font-family: 'Courier New', monospace;
+  padding: 0;
+}
+
+:global(.atc-popup .leaflet-popup-content) {
+  margin: 0;
+  padding: 0.75rem;
+}
+
+:global(.atc-popup .leaflet-popup-tip) {
+  background: rgba(0, 0, 0, 0.95);
+  border: 2px solid #4a9b4a;
+  border-top: none;
+  border-left: none;
+}
+
+.aircraft-popup {
+  font-size: 0.75rem;
+  line-height: 1.8;
+  min-width: 180px;
+}
+
+.popup-header {
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #4a9b4a;
+  border-bottom: 1px solid #3a7a3a;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.popup-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.25rem 0;
+}
+
+.popup-label {
+  color: #3a7a3a;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.5px;
+}
+
+.popup-value {
+  color: #4a9b4a;
+  font-weight: bold;
+  font-size: 0.8rem;
+  text-align: right;
+}
+

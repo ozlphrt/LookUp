@@ -1,0 +1,37 @@
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #001a00;
+  color: #4a9b4a;
+  font-family: 'Courier New', 'Consolas', monospace;
+  overflow: hidden;
+}
+
+.app-header {
+  padding: 0.75rem 1.5rem;
+  background: rgba(0, 0, 0, 0.9);
+  border-bottom: 2px solid #4a9b4a;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-header h1 {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin: 0;
+  color: #4a9b4a;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-family: 'Courier New', monospace;
+  text-shadow: 0 0 10px rgba(74, 155, 74, 0.5);
+}
+
+.app-main {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
