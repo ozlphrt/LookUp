@@ -49,9 +49,14 @@ export default async function handler(req, res) {
   }
 
   const pointMatch = /^v2\/point\/([^/]+)\/([^/]+)\/([^/?]+)/.exec(suffix);
-  if (pointMatch) {
-    const [, lat, lon, dist] = pointMatch;
-    const fiUrl = `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${dist}`;
+  const callsignMatch = /^v2\/callsign\/([^/?]+)/.exec(suffix);
+  const fiUrl = pointMatch
+    ? `https://opendata.adsb.fi/api/v2/lat/${pointMatch[1]}/lon/${pointMatch[2]}/dist/${pointMatch[3]}`
+    : callsignMatch
+      ? `https://opendata.adsb.fi/api/v2/callsign/${callsignMatch[1]}`
+      : null;
+
+  if (fiUrl) {
     const fiController = new AbortController();
     const fiTimer = setTimeout(() => fiController.abort(), 8000);
     try {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Airport, BoardEntry, UserSettings } from './types/flight';
+import type { Airport, BoardEntry, Flight, UserSettings } from './types/flight';
 import {
   applyThemeToDocument,
   getSystemTheme,
@@ -87,6 +87,7 @@ export function App() {
     dataSource,
     isPaused,
     applySingleEnrichment,
+    injectFlight,
   } = useFlightRadar(settings.radiusNm);
 
   const { canInstall, promptInstall } = usePwaInstall();
@@ -274,11 +275,25 @@ export function App() {
       <div ref={hudViewportRef} className="lu-hud-viewport">
         <SearchBar
           focusLocation={focusLocation}
+          flights={flights}
           canInstall={canInstall}
           onSelectLocation={(loc) => {
             setFocusLocation(loc);
             setSelectedHex(null);
             setFollowSelected(false);
+            setCenterTrigger((v) => v + 1);
+          }}
+          onSelectFlight={(flight: Flight) => {
+            injectFlight(flight);
+            setFocusLocation({
+              label: flight.flightNumber ?? flight.callsign,
+              sublabel: flight.airline ?? flight.callsign,
+              lat: flight.lat,
+              lon: flight.lon,
+              kind: 'city',
+            });
+            setSelectedHex(flight.hex);
+            setFollowSelected(true);
             setCenterTrigger((v) => v + 1);
           }}
           onOpenSettings={() => setSettingsOpen(true)}

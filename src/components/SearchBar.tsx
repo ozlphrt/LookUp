@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Download,
   Loader2,
@@ -7,14 +7,20 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import type { Airport, FocusLocation } from '../types/flight';
+import type { Airport, Flight, FocusLocation } from '../types/flight';
 import { searchAirports } from '../data/airports';
+import { parseFlightSearchQuery } from '../data/airlines';
+import { searchLiveFlightsByNumber } from '../services/flightApi';
+import { getSavedAirlabsApiKey } from '../services/apiTransport';
 import { searchCities, type GeocodeResult } from '../services/geocodeApi';
+import { formatAltitude, formatSpeed } from '../utils/geo';
 
 interface SearchBarProps {
   focusLocation: FocusLocation;
+  flights: Flight[];
   canInstall: boolean;
   onSelectLocation: (loc: FocusLocation) => void;
+  onSelectFlight: (flight: Flight) => void;
   onOpenSettings: () => void;
   onInstallPwa: () => void;
 }
@@ -90,13 +96,16 @@ function GpsReticleIcon() {
 }
 
 type ResultItem =
+  | { kind: 'flight'; flight: Flight }
   | { kind: 'airport'; airport: Airport }
   | { kind: 'city'; city: GeocodeResult };
 
 export function SearchBar({
   focusLocation,
+  flights,
   canInstall,
   onSelectLocation,
+  onSelectFlight,
   onOpenSettings,
   onInstallPwa,
 }: SearchBarProps) {
@@ -104,21 +113,60 @@ export function SearchBar({
   const [isOpen, setIsOpen] = useState(false);
   const [cityResults, setCityResults] = useState<GeocodeResult[]>([]);
   const [isSearchingCities, setIsSearchingCities] = useState(false);
+  const [remoteFlightResults, setRemoteFlightResults] = useState<Flight[]>([]);
+  const [isSearchingFlights, setIsSearchingFlights] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const airportMatches: Airport[] = query.trim() ? searchAirports(query, 6) : [];
+  const parsedFlight = useMemo(() => parseFlightSearchQuery(query), [query]);
+
+  const localFlightMatches = useMemo(() => {
+    const compact = query.trim().toLowerCase().replace(/[\s-]+/g, '');
+    if (compact.length < 2) return [];
+    const results: Flight[] = [];
+    for (const f of flights) {
+      const fn = (f.flightNumber ?? '').toLowerCase().replace(/[\s-]+/g, '');
+      const cs = f.callsign.toLowerCase().replace(/[\s-]+/g, '');
+      const reg = (f.registration ?? '').toLowerCase().replace(/[\s-]+/g, '');
+      if (
+        (fn && fn.includes(compact)) ||
+        cs.includes(compact) ||
+        (reg && reg.includes(compact))
+      ) {
+        results.push(f);
+        if (results.length >= 6) break;
+      }
+    }
+    return results;
+  }, [flights, query]);
+
+  const flightMatches = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: Flight[] = [];
+    for (const f of [...localFlightMatches, ...remoteFlightResults]) {
+      if (seen.has(f.hex)) continue;
+      seen.add(f.hex);
+      merged.push(f);
+      if (merged.length >= 6) break;
+    }
+    return merged;
+  }, [localFlightMatches, remoteFlightResults]);
+
+  const airportMatches: Airport[] =
+    query.trim() && !parsedFlight ? searchAirports(query, 6) : [];
+
   const combinedItems: ResultItem[] = [
+    ...flightMatches.map((flight): ResultItem => ({ kind: 'flight', flight })),
     ...airportMatches.map((airport): ResultItem => ({ kind: 'airport', airport })),
     ...cityResults.map((city): ResultItem => ({ kind: 'city', city })),
   ];
 
   useEffect(() => {
     setActiveIndex(-1);
-  }, [query, cityResults.length]);
+  }, [query, cityResults.length, remoteFlightResults.length]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -132,7 +180,45 @@ export function SearchBar({
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) {
+    if (!parsedFlight) {
+      setRemoteFlightResults([]);
+      setIsSearchingFlights(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setIsSearchingFlights(true);
+      try {
+        const res = await searchLiveFlightsByNumber(
+          q,
+          focusLocation.lat,
+          focusLocation.lon,
+          controller.signal
+        );
+        if (!controller.signal.aborted) {
+          setRemoteFlightResults(res.flights);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setRemoteFlightResults([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearchingFlights(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, parsedFlight, focusLocation.lat, focusLocation.lon]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2 || parsedFlight) {
       setCityResults([]);
       setIsSearchingCities(false);
       return;
@@ -161,13 +247,21 @@ export function SearchBar({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, parsedFlight]);
 
   useEffect(() => {
     if (!geoError) return;
     const t = window.setTimeout(() => setGeoError(null), 4500);
     return () => window.clearTimeout(t);
   }, [geoError]);
+
+  const handleSelectFlight = (flight: Flight) => {
+    onSelectFlight(flight);
+    setQuery('');
+    setRemoteFlightResults([]);
+    setIsOpen(false);
+    inputRef.current?.blur();
+  };
 
   const handleSelectAirport = (airport: Airport) => {
     onSelectLocation({
@@ -212,12 +306,14 @@ export function SearchBar({
     } else if (e.key === 'Enter' && activeIndex >= 0) {
       e.preventDefault();
       const item = combinedItems[activeIndex];
-      if (item.kind === 'airport') handleSelectAirport(item.airport);
+      if (item.kind === 'flight') handleSelectFlight(item.flight);
+      else if (item.kind === 'airport') handleSelectAirport(item.airport);
       else handleSelectCity(item.city);
     } else if (e.key === 'Enter' && combinedItems.length > 0) {
       e.preventDefault();
       const item = combinedItems[0];
-      if (item.kind === 'airport') handleSelectAirport(item.airport);
+      if (item.kind === 'flight') handleSelectFlight(item.flight);
+      else if (item.kind === 'airport') handleSelectAirport(item.airport);
       else handleSelectCity(item.city);
     }
   };
@@ -299,8 +395,8 @@ export function SearchBar({
                 setIsOpen(true);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search city or airport"
-              aria-label="Search city or airport"
+              placeholder="Search flight, city or airport"
+              aria-label="Search flight, city or airport"
               aria-expanded={isOpen}
               aria-autocomplete="list"
               className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-[15px] font-normal focus:outline-none placeholder:text-[var(--lu-text-secondary)]"
@@ -414,8 +510,106 @@ export function SearchBar({
               </div>
             ) : (
               <div>
-                {airportMatches.length > 0 && (
+                {(flightMatches.length > 0 || isSearchingFlights || parsedFlight !== null) && (
                   <div className="p-1.5">
+                    <div
+                      className="px-3 py-1.5 text-[10px] uppercase tracking-[0.08em] font-semibold flex items-center gap-1.5"
+                      style={{ color: 'var(--lu-text-muted)' }}
+                    >
+                      <span>Live Flights</span>
+                      {isSearchingFlights && (
+                        <Loader2
+                          className="w-3 h-3 animate-spin"
+                          style={{ color: 'var(--lu-selected)' }}
+                        />
+                      )}
+                    </div>
+                    {flightMatches.map((flight, idx) => {
+                      const active = activeIndex === idx;
+                      const displayId = flight.flightNumber ?? flight.callsign;
+                      const hasRoute = Boolean(flight.originIata && flight.destinationIata);
+                      const metaParts = [
+                        flight.airline,
+                        flight.aircraftType,
+                        flight.registration,
+                        hasRoute ? `${flight.originIata} → ${flight.destinationIata}` : undefined,
+                      ].filter(Boolean);
+                      const statusLine =
+                        flight.altitudeFt === 'ground'
+                          ? 'On ground'
+                          : `${formatAltitude(flight.altitudeFt, 'aviation')} · ${formatSpeed(
+                              flight.groundSpeedKt,
+                              'aviation'
+                            )}`;
+                      return (
+                        <button
+                          key={flight.hex}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onClick={() => handleSelectFlight(flight)}
+                          className="w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors hover:bg-[var(--lu-hover-bg)] cursor-pointer"
+                          style={active ? { background: 'var(--lu-selected-soft)' } : undefined}
+                        >
+                          <div
+                            className="min-w-[60px] h-9 px-2 rounded-lg flex items-center justify-center text-[13px] font-bold tabular-nums shrink-0"
+                            style={{
+                              background: 'var(--lu-selected-soft)',
+                              color: 'var(--lu-selected)',
+                            }}
+                          >
+                            {displayId}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="text-[14px] font-medium truncate"
+                              style={{ color: 'var(--lu-text-primary)' }}
+                            >
+                              {metaParts.length > 0 ? metaParts.join(' · ') : flight.callsign}
+                            </div>
+                            <div
+                              className="text-[12px] truncate tabular-nums"
+                              style={{ color: 'var(--lu-text-secondary)' }}
+                            >
+                              {flight.flightNumber && flight.flightNumber !== flight.callsign
+                                ? `${flight.callsign} · `
+                                : ''}
+                              {statusLine}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {parsedFlight && flightMatches.length === 0 && !isSearchingFlights && (
+                      <div
+                        className="px-3 py-2.5 text-[12px] leading-relaxed"
+                        style={{ color: 'var(--lu-text-secondary)' }}
+                      >
+                        No live airborne flight found for{' '}
+                        <span className="font-semibold" style={{ color: 'var(--lu-text-primary)' }}>
+                          {parsedFlight.displayFlightNumber ?? parsedFlight.raw}
+                        </span>
+                        .
+                        {!getSavedAirlabsApiKey() && (
+                          <span style={{ color: 'var(--lu-text-muted)' }}>
+                            {' '}
+                            European flights using alphanumeric ATC callsigns require an optional AirLabs key in Settings.
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {airportMatches.length > 0 && (
+                  <div
+                    className="p-1.5"
+                    style={
+                      flightMatches.length > 0 || isSearchingFlights || parsedFlight !== null
+                        ? { borderTop: '1px solid var(--lu-divider)' }
+                        : undefined
+                    }
+                  >
                     <div
                       className="px-3 py-1.5 text-[10px] uppercase tracking-[0.08em] font-semibold"
                       style={{ color: 'var(--lu-text-muted)' }}
@@ -423,7 +617,8 @@ export function SearchBar({
                       Airports
                     </div>
                     {airportMatches.map((airport, i) => {
-                      const active = activeIndex === i;
+                      const flatIdx = flightMatches.length + i;
+                      const active = activeIndex === flatIdx;
                       return (
                         <button
                           key={airport.iata}
@@ -486,7 +681,7 @@ export function SearchBar({
                       )}
                     </div>
                     {cityResults.map((city, idx) => {
-                      const flatIdx = airportMatches.length + idx;
+                      const flatIdx = flightMatches.length + airportMatches.length + idx;
                       const active = activeIndex === flatIdx;
                       return (
                         <button
@@ -527,12 +722,17 @@ export function SearchBar({
                   </div>
                 )}
 
-                {airportMatches.length === 0 && cityResults.length === 0 && !isSearchingCities && (
+                {flightMatches.length === 0 &&
+                  !isSearchingFlights &&
+                  !parsedFlight &&
+                  airportMatches.length === 0 &&
+                  cityResults.length === 0 &&
+                  !isSearchingCities && (
                   <div
                     className="p-4 text-center text-[13px]"
                     style={{ color: 'var(--lu-text-secondary)' }}
                   >
-                    No airports or cities found for “{query}”.
+                    No flights, airports, or cities found for “{query}”.
                   </div>
                 )}
               </div>

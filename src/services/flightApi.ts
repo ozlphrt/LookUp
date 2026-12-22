@@ -2,6 +2,8 @@ import type { Flight, FlightPhase, FlightSource } from '../types/flight';
 import {
   formatFlightNumberFromCallsign,
   inferAirlineFromCallsign,
+  parseFlightSearchQuery,
+  type FlightSearchQuery,
 } from '../data/airlines';
 import { AIRCRAFT_TYPE_NAMES } from '../data/aircraftTypes';
 import { bearingDeg, haversineNm, nmToLatLonBounds } from '../utils/geo';
@@ -512,5 +514,84 @@ export async function fetchLiveFlights(
     flights: normalizeOpenSkyResponse(data, lat, lon, fetchedAt),
     source: 'opensky',
     fetchedAt,
+  };
+}
+
+export async function searchLiveFlightsByNumber(
+  query: string,
+  focusLat: number,
+  focusLon: number,
+  signal?: AbortSignal
+): Promise<{ parsed: FlightSearchQuery | null; flights: Flight[] }> {
+  const parsed = parseFlightSearchQuery(query);
+  if (!parsed) return { parsed: null, flights: [] };
+
+  const fetchedAt = Date.now();
+  const byHex = new Map<string, Flight>();
+  const numericCandidates = new Set(parsed.callsignCandidates.map((c) => c.toUpperCase()));
+
+  // 1. Batch callsign lookup via adsb.lol (with server-side adsb.fi fallback on Vercel)
+  if (parsed.callsignCandidates.length > 0) {
+    const joined = parsed.callsignCandidates.join(',');
+    try {
+      let data: AdsbResponseRaw;
+      if (isStaticHosted()) {
+        data = await fetchUpstreamJson<AdsbResponseRaw>(
+          `https://api.adsb.lol/v2/callsign/${encodeURIComponent(joined)}`,
+          8000,
+          signal
+        );
+      } else {
+        const res = await fetchWithTimeout(
+          `${getApiBase()}/api/adsb/v2/callsign/${encodeURIComponent(joined)}`,
+          8000,
+          signal
+        );
+        if (!res.ok) throw new Error(`Callsign HTTP ${res.status}`);
+        data = (await res.json()) as AdsbResponseRaw;
+      }
+
+      for (const f of normalizeAdsbResponse(data, focusLat, focusLon, fetchedAt)) {
+        const csUpper = f.callsign.trim().toUpperCase();
+        const flightNumber =
+          f.flightNumber ??
+          (parsed.displayFlightNumber && numericCandidates.has(csUpper)
+            ? parsed.displayFlightNumber
+            : undefined);
+        byHex.set(f.hex, flightNumber ? { ...f, flightNumber } : f);
+      }
+    } catch (err) {
+      if (signal?.aborted) throw err;
+    }
+  }
+
+  // 2. Fallback to AirLabs flight_iata lookup when key is configured (resolves Eurocontrol callsigns!)
+  if (byHex.size === 0 && parsed.flightIataCompact) {
+    const airlabsKey = getSavedAirlabsApiKey();
+    if (airlabsKey) {
+      try {
+        const airlabsBase = isStaticHosted() ? 'https://airlabs.co/api/v9' : `${getApiBase()}/api/airlabs`;
+        const res = await fetchWithTimeout(
+          `${airlabsBase}/flights?flight_iata=${encodeURIComponent(parsed.flightIataCompact)}&api_key=${encodeURIComponent(airlabsKey)}`,
+          8000,
+          signal
+        );
+        if (res.ok) {
+          const json = (await res.json()) as { response?: AirLabsLiveFlightRaw[] };
+          if (Array.isArray(json.response)) {
+            for (const f of normalizeAirLabsLiveResponse(json.response, focusLat, focusLon, fetchedAt)) {
+              byHex.set(f.hex, f.flightNumber || !parsed.displayFlightNumber ? f : { ...f, flightNumber: parsed.displayFlightNumber });
+            }
+          }
+        }
+      } catch (err) {
+        if (signal?.aborted) throw err;
+      }
+    }
+  }
+
+  return {
+    parsed,
+    flights: Array.from(byHex.values()),
   };
 }

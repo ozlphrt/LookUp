@@ -178,6 +178,16 @@ export function useFlightRadar(radiusNm: RadarRadiusNm) {
     setFlights((prev) => prev.map(applyEnrichmentToFlight));
   }, []);
 
+  const injectFlight = useCallback((flight: Flight) => {
+    setFlights((prev) => {
+      const enriched = applyEnrichmentToFlight(flight);
+      const exists = prev.some((f) => f.hex === enriched.hex);
+      return exists
+        ? prev.map((f) => (f.hex === enriched.hex ? { ...f, ...enriched } : f))
+        : [enriched, ...prev];
+    });
+  }, []);
+
   const togglePause = useCallback(() => {
     setIsPaused((prev) => {
       const next = !prev;
@@ -203,5 +213,6 @@ export function useFlightRadar(radiusNm: RadarRadiusNm) {
     togglePause,
     refreshNow: fetchNow,
     applySingleEnrichment,
+    injectFlight,
   };
 }

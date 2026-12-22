@@ -16,7 +16,7 @@ import {
 } from '../geo';
 import { DESIGN_TOKENS, resolveTheme } from '../../theme/tokens';
 import { AIRPORT_BY_IATA, findNearestAirports, searchAirports } from '../../data/airports';
-import { formatFlightNumberFromCallsign } from '../../data/airlines';
+import { formatFlightNumberFromCallsign, parseFlightSearchQuery } from '../../data/airlines';
 import {
   computeRetryCooldownMs,
   normalizeAdsbResponse,
@@ -251,6 +251,35 @@ describe('flight normalization', () => {
     expect(formatFlightNumberFromCallsign('THY001')).toBe('TK 1');
     expect(formatFlightNumberFromCallsign('PGT44UM')).toBeUndefined();
     expect(formatFlightNumberFromCallsign('N24979')).toBeUndefined();
+  });
+
+  it('parses boarding-pass flight numbers and ATC callsigns for global search', () => {
+    const ke = parseFlightSearchQuery('KE 82');
+    expect(ke?.displayFlightNumber).toBe('KE 82');
+    expect(ke?.flightIataCompact).toBe('KE82');
+    expect(ke?.callsignCandidates).toContain('KAL82');
+    expect(ke?.callsignCandidates).toContain('KAL082');
+
+    const tk = parseFlightSearchQuery('tk1');
+    expect(tk?.displayFlightNumber).toBe('TK 1');
+    expect(tk?.callsignCandidates).toContain('THY1');
+    expect(tk?.callsignCandidates).toContain('THY001');
+
+    const lh = parseFlightSearchQuery('LH 400');
+    expect(lh?.airlineName).toBe('Lufthansa');
+    expect(lh?.callsignCandidates[0]).toBe('DLH400');
+    expect(lh?.callsignCandidates).toContain('GEC400');
+
+    const u2 = parseFlightSearchQuery('U2 834');
+    expect(u2?.displayFlightNumber).toBe('U2 834');
+    expect(u2?.callsignCandidates).toContain('EZY834');
+
+    const atc = parseFlightSearchQuery('THY41V');
+    expect(atc?.displayFlightNumber).toBeUndefined();
+    expect(atc?.callsignCandidates).toEqual(['THY41V']);
+
+    expect(parseFlightSearchQuery('Istanbul')).toBeNull();
+    expect(parseFlightSearchQuery('JFK')).toBeNull();
   });
 
   it('formats AirLabs IATA flight numbers cleanly', () => {

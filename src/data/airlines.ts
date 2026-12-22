@@ -276,6 +276,22 @@ export const AIRLINE_IATA_BY_ICAO: Record<string, string> = {
   AHY: 'J2',
 };
 
+export const AIRLINE_ICAOS_BY_IATA: Record<string, string[]> = {};
+for (const [icao, iata] of Object.entries(AIRLINE_IATA_BY_ICAO)) {
+  if (!AIRLINE_ICAOS_BY_IATA[iata]) {
+    AIRLINE_ICAOS_BY_IATA[iata] = [];
+  }
+  AIRLINE_ICAOS_BY_IATA[iata].push(icao);
+}
+
+export interface FlightSearchQuery {
+  raw: string;
+  displayFlightNumber?: string;
+  flightIataCompact?: string;
+  airlineName?: string;
+  callsignCandidates: string[];
+}
+
 export function inferAirlineFromCallsign(callsign: string): string | undefined {
   const clean = callsign.trim().toUpperCase();
   if (clean.length < 3) return undefined;
@@ -294,4 +310,68 @@ export function formatFlightNumberFromCallsign(callsign: string): string | undef
   const iata = AIRLINE_IATA_BY_ICAO[prefix];
   if (!iata) return undefined;
   return `${iata} ${num}`;
+}
+
+export function parseFlightSearchQuery(raw: string): FlightSearchQuery | null {
+  const cleaned = raw.trim().toUpperCase();
+  if (!cleaned || !/\d/.test(cleaned)) return null;
+
+  // Case 1: Boarding-pass IATA format (e.g., "TK 1", "KE82", "U2 834", "LH-0400")
+  const iataMatch = /^([A-Z0-9]{2})\s*-?\s*0*(\d{1,4})$/.exec(cleaned);
+  if (iataMatch) {
+    const [, iata, numStr] = iataMatch;
+    const icaos = AIRLINE_ICAOS_BY_IATA[iata];
+    const numVal = Number(numStr);
+    if (icaos && icaos.length > 0 && Number.isFinite(numVal) && numVal > 0) {
+      const num = String(numVal);
+      const candidates = new Set<string>();
+      for (const icao of icaos) {
+        candidates.add(`${icao}${num}`);
+        if (num.length === 1) candidates.add(`${icao}${num.padStart(2, '0')}`);
+        if (num.length < 3) candidates.add(`${icao}${num.padStart(3, '0')}`);
+        if (num.length < 4) candidates.add(`${icao}${num.padStart(4, '0')}`);
+      }
+      candidates.add(`${iata}${num}`);
+      return {
+        raw: cleaned,
+        displayFlightNumber: `${iata} ${num}`,
+        flightIataCompact: `${iata}${num}`,
+        airlineName: AIRLINE_BY_ICAO[icaos[0]],
+        callsignCandidates: Array.from(candidates),
+      };
+    }
+  }
+
+  // Case 2: ICAO ATC callsign (e.g., "KAL082", "THY1", "THY41V")
+  const icaoMatch = /^([A-Z]{3})\s*-?\s*(\d[A-Z0-9]{0,3})$/.exec(cleaned);
+  if (icaoMatch) {
+    const [, icao, suffix] = icaoMatch;
+    const candidates = new Set<string>([`${icao}${suffix}`]);
+    let displayFlightNumber: string | undefined;
+    let flightIataCompact: string | undefined;
+
+    if (/^\d+$/.test(suffix)) {
+      const numVal = Number(suffix);
+      if (Number.isFinite(numVal) && numVal > 0) {
+        const num = String(numVal);
+        candidates.add(`${icao}${num}`);
+        if (num.length < 3) candidates.add(`${icao}${num.padStart(3, '0')}`);
+        const iata = AIRLINE_IATA_BY_ICAO[icao];
+        if (iata) {
+          displayFlightNumber = `${iata} ${num}`;
+          flightIataCompact = `${iata}${num}`;
+        }
+      }
+    }
+
+    return {
+      raw: cleaned,
+      displayFlightNumber,
+      flightIataCompact,
+      airlineName: AIRLINE_BY_ICAO[icao],
+      callsignCandidates: Array.from(candidates),
+    };
+  }
+
+  return null;
 }
