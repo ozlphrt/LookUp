@@ -1,5 +1,5 @@
 import type { EnrichedAircraft, EnrichedRoute, Flight } from '../types/flight';
-import { isStaticHosted } from './apiTransport';
+import { getApiBase, isStaticHosted } from './apiTransport';
 
 const ROUTE_CACHE_KEY = 'lookup_route_cache_v1';
 const AIRCRAFT_CACHE_KEY = 'lookup_aircraft_cache_v1';
@@ -46,7 +46,7 @@ export async function fetchFlightFromAirLabs(
         arr_iata?: string;
       } | null = null;
 
-      const airlabsBase = isStaticHosted() ? 'https://airlabs.co/api/v9' : '/api/airlabs';
+      const airlabsBase = isStaticHosted() ? 'https://airlabs.co/api/v9' : `${getApiBase()}/api/airlabs`;
 
       // Step 1: Query live flights by physical Mode-S hex (matches Eurocontrol callsigns!)
       if (cleanHex.length >= 4) {
@@ -227,7 +227,7 @@ export async function fetchRouteByCallsign(callsign: string): Promise<EnrichedRo
           }
         }
       } else {
-        const res = await fetch(`/api/hexdb/route/iata/${encodeURIComponent(key)}`);
+        const res = await fetch(`${getApiBase()}/api/hexdb/route/iata/${encodeURIComponent(key)}`);
         if (!res.ok) {
           routeCache.set(key, null);
           saveSessionCache(ROUTE_CACHE_KEY, routeCache);
@@ -308,7 +308,7 @@ export async function fetchAircraftByHex(hex: string): Promise<EnrichedAircraft 
           };
         }
       } else {
-        const res = await fetch(`/api/hexdb/aircraft/${encodeURIComponent(key)}`);
+        const res = await fetch(`${getApiBase()}/api/hexdb/aircraft/${encodeURIComponent(key)}`);
         if (!res.ok) {
           aircraftCache.set(key, null);
           saveSessionCache(AIRCRAFT_CACHE_KEY, aircraftCache);

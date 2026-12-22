@@ -1,4 +1,4 @@
-import { isStaticHosted } from './apiTransport';
+import { getApiBase, isStaticHosted } from './apiTransport';
 
 export interface GeocodeResult {
   label: string;
@@ -30,7 +30,7 @@ export async function searchCities(
 
   const baseUrl = isStaticHosted()
     ? 'https://nominatim.openstreetmap.org/search'
-    : '/api/geocode/search';
+    : `${getApiBase()}/api/geocode/search`;
   const url = `${baseUrl}?q=${encodeURIComponent(q)}&format=json&limit=5&addressdetails=1`;
   const res = await fetch(url, { signal });
   if (!res.ok) return [];

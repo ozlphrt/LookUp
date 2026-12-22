@@ -20,10 +20,14 @@ export class HttpStatusError extends Error {
   }
 }
 
+export function getApiBase(): string {
+  const raw = import.meta.env.VITE_API_BASE;
+  return typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : '';
+}
+
 export function isStaticHosted(): boolean {
-  if (typeof window === 'undefined' || import.meta.env.DEV) return false;
-  const host = window.location.hostname;
-  return host !== 'localhost' && host !== '127.0.0.1' && host !== '::1' && host !== '[::1]';
+  if (typeof window === 'undefined' || import.meta.env.DEV || Boolean(getApiBase())) return false;
+  return window.location.hostname.endsWith('.github.io');
 }
 
 export function getSavedAirlabsApiKey(): string {
@@ -68,9 +72,10 @@ export async function fetchUpstreamJson<T>(
   signal?: AbortSignal
 ): Promise<T> {
   let lastError: unknown;
+  const relayTimeoutMs = Math.min(timeoutMs, 3500);
 
   try {
-    return await tryFetchJson<T>(upstreamUrl, timeoutMs, signal);
+    return await tryFetchJson<T>(upstreamUrl, relayTimeoutMs, signal);
   } catch (err) {
     if (signal?.aborted) throw err;
     if (err instanceof HttpStatusError && err.status === 429) throw err;
@@ -81,7 +86,7 @@ export async function fetchUpstreamJson<T>(
     const idx = (preferredProxyIndex + offset) % CORS_PROXIES.length;
     const proxiedUrl = CORS_PROXIES[idx](upstreamUrl);
     try {
-      const data = await tryFetchJson<T>(proxiedUrl, timeoutMs, signal);
+      const data = await tryFetchJson<T>(proxiedUrl, relayTimeoutMs, signal);
       preferredProxyIndex = idx;
       return data;
     } catch (err) {

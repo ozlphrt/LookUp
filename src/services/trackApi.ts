@@ -1,5 +1,5 @@
 import { angleDiffDeg, bearingDeg, haversineNm } from '../utils/geo';
-import { fetchUpstreamJson, isStaticHosted } from './apiTransport';
+import { fetchUpstreamJson, getApiBase, isStaticHosted } from './apiTransport';
 
 export interface TrackPoint {
   lat: number;
@@ -252,7 +252,7 @@ export async function fetchAircraftTrack(
       return { points: [], source: null };
     }
 
-    const res = await fetch(`/api/track/${encodeURIComponent(key)}`, { signal });
+    const res = await fetch(`${getApiBase()}/api/track/${encodeURIComponent(key)}`, { signal });
     if (!res.ok) return { points: [], source: null };
     const payload = (await res.json()) as {
       found: boolean;

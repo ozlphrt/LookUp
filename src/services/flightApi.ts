@@ -7,6 +7,7 @@ import { AIRCRAFT_TYPE_NAMES } from '../data/aircraftTypes';
 import { bearingDeg, haversineNm, nmToLatLonBounds } from '../utils/geo';
 import {
   fetchUpstreamJson,
+  getApiBase,
   getSavedAirlabsApiKey,
   HttpStatusError,
   isStaticHosted,
@@ -363,7 +364,31 @@ export async function fetchLiveFlights(
   const { lamin, lomin, lamax, lomax } = nmToLatLonBounds(lat, lon, radiusNm);
 
   if (isStaticHosted()) {
-    // 1. adsb.lol (direct or CORS relay fallback)
+    // 1. AirLabs direct CORS first if user configured an API key (avoids public proxy timeouts)
+    const airlabsKey = getSavedAirlabsApiKey();
+    if (airlabsKey) {
+      try {
+        const res = await fetchWithTimeout(
+          `https://airlabs.co/api/v9/flights?bbox=${lamin.toFixed(4)},${lomin.toFixed(4)},${lamax.toFixed(4)},${lomax.toFixed(4)}&api_key=${encodeURIComponent(airlabsKey)}`,
+          8000,
+          signal
+        );
+        if (res.ok) {
+          const json = (await res.json()) as { response?: AirLabsLiveFlightRaw[] };
+          if (Array.isArray(json.response)) {
+            return {
+              flights: normalizeAirLabsLiveResponse(json.response, lat, lon, fetchedAt),
+              source: 'airlabs',
+              fetchedAt,
+            };
+          }
+        }
+      } catch (err) {
+        if (signal?.aborted) throw err;
+      }
+    }
+
+    // 2. adsb.lol (direct or CORS relay fallback)
     if (fetchedAt >= adsbCooldownUntilMs) {
       try {
         const data = await fetchUpstreamJson<AdsbResponseRaw>(
@@ -389,7 +414,7 @@ export async function fetchLiveFlights(
       }
     }
 
-    // 2. opendata.adsb.fi v3 (direct or CORS relay fallback)
+    // 3. opendata.adsb.fi v3 (direct or CORS relay fallback)
     try {
       const data = await fetchUpstreamJson<AdsbResponseRaw>(
         `https://opendata.adsb.fi/api/v3/lat/${lat.toFixed(4)}/lon/${lon.toFixed(4)}/dist/${radiusNm}`,
@@ -405,7 +430,7 @@ export async function fetchLiveFlights(
       if (signal?.aborted) throw err;
     }
 
-    // 3. OpenSky Network (direct or CORS relay fallback)
+    // 4. OpenSky Network (direct or CORS relay fallback)
     if (Date.now() >= openskyCooldownUntilMs) {
       try {
         const data = await fetchUpstreamJson<OpenSkyResponseRaw>(
@@ -431,33 +456,14 @@ export async function fetchLiveFlights(
       }
     }
 
-    // 4. AirLabs direct CORS fallback (if user configured an API key)
-    const airlabsKey = getSavedAirlabsApiKey();
-    if (airlabsKey) {
-      const res = await fetchWithTimeout(
-        `https://airlabs.co/api/v9/flights?bbox=${lamin.toFixed(4)},${lomin.toFixed(4)},${lamax.toFixed(4)},${lomax.toFixed(4)}&api_key=${encodeURIComponent(airlabsKey)}`,
-        10000,
-        signal
-      );
-      if (res.ok) {
-        const json = (await res.json()) as { response?: AirLabsLiveFlightRaw[] };
-        if (Array.isArray(json.response)) {
-          return {
-            flights: normalizeAirLabsLiveResponse(json.response, lat, lon, fetchedAt),
-            source: 'airlabs',
-            fetchedAt,
-          };
-        }
-      }
-    }
-
     throw new Error('Live feeds unavailable from browser — try again shortly or add a free AirLabs key in Settings');
   }
 
+  const apiBase = getApiBase();
   if (fetchedAt >= adsbCooldownUntilMs) {
     try {
       const res = await fetchWithTimeout(
-        `/api/adsb/v2/point/${lat.toFixed(4)}/${lon.toFixed(4)}/${radiusNm}`,
+        `${apiBase}/api/adsb/v2/point/${lat.toFixed(4)}/${lon.toFixed(4)}/${radiusNm}`,
         8000,
         signal
       );
@@ -489,7 +495,7 @@ export async function fetchLiveFlights(
     throw new Error(`Rate-limited by live feeds — cooling down for ${remainingSec}s`);
   }
 
-  const url = `/api/opensky/states/all?lamin=${lamin.toFixed(4)}&lomin=${lomin.toFixed(4)}&lamax=${lamax.toFixed(4)}&lomax=${lomax.toFixed(4)}`;
+  const url = `${apiBase}/api/opensky/states/all?lamin=${lamin.toFixed(4)}&lomin=${lomin.toFixed(4)}&lamax=${lamax.toFixed(4)}&lomax=${lomax.toFixed(4)}`;
   const res = await fetchWithTimeout(url, 10000, signal);
   if (res.status === 429) {
     opensky429Count += 1;

@@ -2,7 +2,7 @@ import type { Airport, BoardEntry, BoardStatus, Flight } from '../types/flight';
 import { AIRPORT_BY_IATA } from '../data/airports';
 import { formatFlightNumberFromCallsign } from '../data/airlines';
 import { angleDiffDeg, bearingDeg, haversineNm } from '../utils/geo';
-import { isStaticHosted } from './apiTransport';
+import { getApiBase, isStaticHosted } from './apiTransport';
 
 function estimateEtaMinutes(distNm: number, speedKt: number | null): number | null {
   if (!speedKt || speedKt < 50) return null;
@@ -164,7 +164,7 @@ export async function fetchAirLabsSchedule(
   if (!key) return null;
 
   try {
-    const airlabsBase = isStaticHosted() ? 'https://airlabs.co/api/v9' : '/api/airlabs';
+    const airlabsBase = isStaticHosted() ? 'https://airlabs.co/api/v9' : `${getApiBase()}/api/airlabs`;
     const [arrRes, depRes] = await Promise.all([
       fetch(`${airlabsBase}/schedules?arr_iata=${encodeURIComponent(airportIata)}&api_key=${encodeURIComponent(key)}`),
       fetch(`${airlabsBase}/schedules?dep_iata=${encodeURIComponent(airportIata)}&api_key=${encodeURIComponent(key)}`),
