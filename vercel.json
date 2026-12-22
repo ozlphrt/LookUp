@@ -3,6 +3,13 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/adsb/:path*", "destination": "/api/adsb?path=:path*" },
+    { "source": "/api/opensky/:path*", "destination": "/api/opensky?path=:path*" },
+    { "source": "/api/hexdb/:path*", "destination": "/api/hexdb?path=:path*" },
+    { "source": "/api/geocode/:path*", "destination": "/api/geocode?path=:path*" },
+    { "source": "/api/airlabs/:path*", "destination": "/api/airlabs?path=:path*" }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",

@@ -6,7 +6,9 @@
   <p><strong>Realtime flight radar &amp; airport arrivals/departures PWA</strong></p>
 
   <p>
-    <a href="https://ozlphrt.github.io/LookUp/"><strong>Open Live App &rarr;</strong></a>
+    <a href="https://look-up-lemon.vercel.app"><strong>Open Live App (Vercel) &rarr;</strong></a>
+    &nbsp;&middot;&nbsp;
+    <a href="https://ozlphrt.github.io/LookUp/">GitHub Pages</a>
     &nbsp;&middot;&nbsp;
     <a href="https://github.com/ozlphrt/LookUp/actions/workflows/deploy-pages.yml">
       <img src="https://github.com/ozlphrt/LookUp/actions/workflows/deploy-pages.yml/badge.svg" alt="Deploy to GitHub Pages" align="center" />
@@ -76,10 +78,8 @@ Numeric ATC callsigns (e.g., `KAL082 → KE 82`, `THY1 → TK 1`) convert automa
 
 LookUp includes [`vercel.json`](./vercel.json) and serverless `/api/*` proxies (`adsb` with automatic `adsb.fi` fallback, `opensky`, `track`, `hexdb`, `geocode`, and `airlabs`) so live flights and tracks work reliably from mobile browsers with zero CORS issues or API keys required.
 
-**[Import & Deploy on Vercel &rarr;](https://vercel.com/new/clone?repository-url=https://github.com/ozlphrt/LookUp)**
+**[Import & Deploy on Vercel &rarr;](https://vercel.com/new)**
 
 ### GitHub Pages
 
-Pushes to `main` automatically run tests, type-check, build with `GITHUB_PAGES=true`, and deploy to **https://ozlphrt.github.io/LookUp/** via [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml).
-
-On static GitHub Pages without a `VITE_API_BASE` backend proxy configured, browsers may hit CORS/rate-limit blocks on public relays unless a free AirLabs API key is entered in **Settings** (which uses AirLabs' direct CORS endpoint).
+Pushes to `main` automatically run tests, type-check, build with `GITHUB_PAGES=true` and `VITE_API_BASE=https://look-up-lemon.vercel.app`, and deploy to **https://ozlphrt.github.io/LookUp/** via [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml).

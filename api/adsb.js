@@ -3,6 +3,14 @@ function setCors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
 }
 
+function getSuffix(req) {
+  const parsed = new URL(req.url || '/', 'https://localhost');
+  const subpath = (parsed.searchParams.get('path') || '').replace(/^\/+/, '');
+  parsed.searchParams.delete('path');
+  const qs = parsed.searchParams.toString();
+  return `${subpath}${qs ? `?${qs}` : ''}`;
+}
+
 export default async function handler(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') {
@@ -11,9 +19,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  const rawUrl = req.url || '';
-  const subpath = rawUrl.replace(/^\/api\/adsb\/?/, '');
-  const upstreamUrl = `https://api.adsb.lol/${subpath}`;
+  const suffix = getSuffix(req);
+  const upstreamUrl = `https://api.adsb.lol/${suffix}`;
   res.setHeader('Content-Type', 'application/json');
 
   const controller = new AbortController();
@@ -41,7 +48,7 @@ export default async function handler(req, res) {
     clearTimeout(timer);
   }
 
-  const pointMatch = /^v2\/point\/([^/]+)\/([^/]+)\/([^/?]+)/.exec(subpath);
+  const pointMatch = /^v2\/point\/([^/]+)\/([^/]+)\/([^/?]+)/.exec(suffix);
   if (pointMatch) {
     const [, lat, lon, dist] = pointMatch;
     const fiUrl = `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${dist}`;
