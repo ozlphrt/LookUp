@@ -1,0 +1,269 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root,
+[data-theme="dark"] {
+  --lu-bg: #071425;
+  --lu-surface: #0b1525;
+  --lu-surface-grad-end: #091220;
+  --lu-surface-elevated: #142033;
+  --lu-search-bg: rgba(20, 32, 51, 0.9);
+  --lu-map-water: #071425;
+  --lu-map-land: #101e31;
+  --lu-text-primary: #f4ebd8;
+  --lu-text-secondary: #b9c2cf;
+  --lu-text-muted: #8b97aa;
+  --lu-border: #42516b;
+  --lu-border-subtle: rgba(66, 81, 107, 0.52);
+  --lu-divider: #303f53;
+  --lu-selected: #2f7fff;
+  --lu-selected-soft: rgba(47, 127, 255, 0.14);
+  --lu-selected-aircraft: #c5dfff;
+  --lu-unselected-aircraft: #f4ebd8;
+  --lu-selected-glow: 0 0 16px rgba(47, 127, 255, 0.35);
+  --lu-selected-label-bg: #0b1525;
+  --lu-selected-label-border: #2f7fff;
+  --lu-selected-label-text: #f4ebd8;
+  --lu-surface-shadow: 0 -8px 28px rgba(0, 0, 0, 0.18);
+  --lu-control-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+  --lu-pill-bg: rgba(255, 255, 255, 0.06);
+  --lu-hover-bg: rgba(255, 255, 255, 0.08);
+  --lu-descent: #f5a623;
+  --lu-ascent: #3ac58a;
+  --lu-live: #26c46f;
+  --lu-stale: #9aa4b3;
+  --lu-focus: #76aaff;
+  --lu-handle: rgba(185, 194, 207, 0.38);
+  --lu-attrib-bg: rgba(7, 20, 37, 0.72);
+  --lu-attrib-fg: rgba(185, 194, 207, 0.78);
+  --lu-attrib-link: #76aaff;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --lu-bg: #c2cedb;
+  --lu-surface: #dfe7f0;
+  --lu-surface-grad-end: #d6e0eb;
+  --lu-surface-elevated: #e7edf4;
+  --lu-search-bg: rgba(222, 230, 240, 0.9);
+  --lu-map-water: #7492b2;
+  --lu-map-land: #c2cedb;
+  --lu-text-primary: #11223d;
+  --lu-text-secondary: #3b506e;
+  --lu-text-muted: #586d8a;
+  --lu-border: #b2c2d4;
+  --lu-border-subtle: rgba(110, 134, 164, 0.42);
+  --lu-divider: #c2d0df;
+  --lu-selected: #164eec;
+  --lu-selected-soft: rgba(22, 78, 236, 0.1);
+  --lu-selected-aircraft: #ffffff;
+  --lu-unselected-aircraft: #0b162c;
+  --lu-selected-glow: 0 2px 8px rgba(22, 78, 236, 0.22);
+  --lu-selected-label-bg: #164eec;
+  --lu-selected-label-border: #164eec;
+  --lu-selected-label-text: #ffffff;
+  --lu-surface-shadow: 0 -6px 24px rgba(44, 70, 100, 0.13);
+  --lu-control-shadow: 0 4px 14px rgba(26, 52, 88, 0.12);
+  --lu-pill-bg: rgba(17, 34, 61, 0.08);
+  --lu-hover-bg: rgba(17, 34, 61, 0.07);
+  --lu-descent: #a75b00;
+  --lu-ascent: #087947;
+  --lu-live: #087947;
+  --lu-stale: #586d8a;
+  --lu-focus: #164eec;
+  --lu-handle: rgba(66, 86, 117, 0.28);
+  --lu-attrib-bg: rgba(218, 227, 238, 0.85);
+  --lu-attrib-fg: rgba(34, 58, 91, 0.85);
+  --lu-attrib-link: #164eec;
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--lu-bg);
+    color: var(--lu-text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .font-mono-tech {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--lu-focus);
+    outline-offset: 1px;
+  }
+}
+
+/* Tokenized floating surfaces */
+.lu-top-scrim {
+  background: linear-gradient(180deg, rgba(6, 18, 36, 0.72) 0%, rgba(6, 18, 36, 0.22) 68%, transparent 100%);
+}
+
+[data-theme="light"] .lu-top-scrim {
+  background: linear-gradient(180deg, rgba(182, 198, 216, 0.56) 0%, rgba(182, 198, 216, 0.14) 68%, transparent 100%);
+}
+
+.lu-search-surface {
+  background: var(--lu-search-bg);
+  border: 1px solid var(--lu-border);
+  box-shadow: var(--lu-control-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.lu-control-surface {
+  background: var(--lu-search-bg);
+  border: 1px solid var(--lu-border);
+  box-shadow: var(--lu-control-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.lu-sheet-surface {
+  background: linear-gradient(180deg, var(--lu-surface) 0%, var(--lu-surface-grad-end) 100%);
+  border-top: 1px solid var(--lu-border);
+  box-shadow: var(--lu-surface-shadow);
+}
+
+@media (min-width: 768px) {
+  .lu-sheet-surface-card {
+    border: 1px solid var(--lu-border);
+  }
+}
+
+.lu-modal-surface {
+  background: var(--lu-surface);
+  border: 1px solid var(--lu-border);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.35);
+}
+
+/* MapLibre styling & attribution placement above sheet */
+.maplibregl-map {
+  background: var(--lu-map-water);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.maplibregl-canvas {
+  outline: none;
+}
+
+.maplibregl-ctrl-bottom-right,
+.maplibregl-ctrl-bottom-left {
+  z-index: 410;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: var(--lu-attrib-bg) !important;
+  color: var(--lu-attrib-fg) !important;
+  border: 1px solid var(--lu-border-subtle);
+  border-radius: 9999px;
+  font-size: 9px;
+  line-height: 1.2;
+  margin: 0 10px 8px 0 !important;
+  backdrop-filter: blur(6px);
+  box-shadow: none;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  background-color: transparent !important;
+  filter: var(--lu-attrib-icon-filter, none);
+}
+
+[data-theme="dark"] .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  filter: invert(0.88) brightness(0.9);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--lu-attrib-link) !important;
+}
+
+/* Keep attribution cleanly above the bottom sheet on mobile */
+.lookup-map-root .maplibregl-ctrl-bottom-right {
+  bottom: var(--lu-attrib-bottom, 74px);
+  right: 4px;
+  transition: bottom 220ms ease-out;
+}
+
+@media (min-width: 768px) {
+  .lookup-map-root .maplibregl-ctrl-bottom-right {
+    bottom: 6px;
+    right: 6px;
+  }
+}
+
+/* Marker containers */
+.lookup-plane-marker,
+.lookup-airport-marker,
+.lookup-focus-marker {
+  cursor: pointer;
+  will-change: transform;
+  user-select: none;
+}
+
+.lookup-focus-marker {
+  pointer-events: none;
+}
+
+.lookup-plane-marker:focus-visible {
+  outline: none;
+}
+
+.lookup-plane-marker:focus-visible .lookup-plane-hit {
+  outline: 2px solid var(--lu-focus);
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+
+/* Smooth sheet transition */
+.lu-sheet-transition {
+  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+/* Scrollbar styling */
+.custom-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: var(--lu-border);
+  border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--lu-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lu-sheet-transition,
+  .lookup-map-root .maplibregl-ctrl-bottom-right {
+    transition: none !important;
+  }
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+}
