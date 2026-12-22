@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Airport, BoardEntry, UserSettings } from './types/flight';
 import {
   applyThemeToDocument,
@@ -56,6 +56,7 @@ export function App() {
   const [chosenAirport, setChosenAirport] = useState<Airport | null>(null);
   const [centerTrigger, setCenterTrigger] = useState(0);
   const [fitTrackTrigger, setFitTrackTrigger] = useState(0);
+  const hudViewportRef = useRef<HTMLDivElement | null>(null);
   const [airlabsBoard, setAirlabsBoard] = useState<{
     airportIata: string;
     arrivals: BoardEntry[];
@@ -183,6 +184,53 @@ export function App() {
     setFitTrackTrigger((v) => v + 1);
   };
 
+  // Keep HUD panels pinned inside the active visual viewport & block outer page pinch-zoom
+  useEffect(() => {
+    const syncHudViewport = () => {
+      const el = hudViewportRef.current;
+      if (!el) return;
+      const vv = window.visualViewport;
+      if (!vv) {
+        el.style.width = '100%';
+        el.style.height = '100dvh';
+        el.style.transform = 'translate3d(0, 0, 0)';
+        return;
+      }
+      const scale = vv.scale && vv.scale > 0 ? vv.scale : 1;
+      el.style.width = `${Math.round(vv.width * scale)}px`;
+      el.style.height = `${Math.round(vv.height * scale)}px`;
+      el.style.transform = `translate3d(${vv.offsetLeft}px, ${vv.offsetTop}px, 0) scale(${1 / scale})`;
+    };
+
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+
+    const preventNonMapPinch = (e: TouchEvent) => {
+      if (e.touches.length <= 1) return;
+      const inMap = e.target instanceof Element && Boolean(e.target.closest('.maplibregl-map'));
+      if (!inMap) e.preventDefault();
+    };
+
+    syncHudViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncHudViewport);
+    vv?.addEventListener('scroll', syncHudViewport);
+    window.addEventListener('resize', syncHudViewport);
+    document.addEventListener('gesturestart', preventGesture, { passive: false });
+    document.addEventListener('gesturechange', preventGesture, { passive: false });
+    document.addEventListener('touchmove', preventNonMapPinch, { passive: false });
+
+    return () => {
+      vv?.removeEventListener('resize', syncHudViewport);
+      vv?.removeEventListener('scroll', syncHudViewport);
+      window.removeEventListener('resize', syncHudViewport);
+      document.removeEventListener('gesturestart', preventGesture);
+      document.removeEventListener('gesturechange', preventGesture);
+      document.removeEventListener('touchmove', preventNonMapPinch);
+    };
+  }, []);
+
   return (
     <div
       className="relative h-dvh w-screen overflow-hidden"
@@ -223,62 +271,64 @@ export function App() {
         onUserDrag={() => setFollowSelected(false)}
       />
 
-      <SearchBar
-        focusLocation={focusLocation}
-        canInstall={canInstall}
-        onSelectLocation={(loc) => {
-          setFocusLocation(loc);
-          setSelectedHex(null);
-          setFollowSelected(false);
-          setCenterTrigger((v) => v + 1);
-        }}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onInstallPwa={() => {
-          void promptInstall();
-        }}
-      />
-
-      <FlightSheet
-        focusLocation={focusLocation}
-        flights={flights}
-        nearbyAirports={nearbyAirports}
-        activeAirport={activeAirport}
-        board={effectiveBoard}
-        boardMode={usingAirlabs ? 'airlabs' : 'adsb'}
-        boardLoading={boardLoading}
-        activeTab={activeTab}
-        selectedHex={selectedHex}
-        dataSource={dataSource}
-        lastUpdated={lastUpdated}
-        isPaused={isPaused}
-        error={error}
-        settings={settings}
-        hiddenOnMobile={Boolean(selectedFlight)}
-        onTabChange={setActiveTab}
-        onSelectFlight={handleSelectFlight}
-        onSelectAirport={handleSelectAirport}
-        onOpenSettings={() => setSettingsOpen(true)}
-      />
-
-      {selectedFlight && (
-        <FlightDetail
-          flight={selectedFlight}
-          settings={settings}
-          followSelected={followSelected}
-          onToggleFollow={() => setFollowSelected((v) => !v)}
-          onFitTrack={handleFitTrack}
-          onClose={() => handleSelectFlight(null)}
-          onEnriched={applySingleEnrichment}
+      <div ref={hudViewportRef} className="lu-hud-viewport">
+        <SearchBar
+          focusLocation={focusLocation}
+          canInstall={canInstall}
+          onSelectLocation={(loc) => {
+            setFocusLocation(loc);
+            setSelectedHex(null);
+            setFollowSelected(false);
+            setCenterTrigger((v) => v + 1);
+          }}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onInstallPwa={() => {
+            void promptInstall();
+          }}
         />
-      )}
 
-      {settingsOpen && (
-        <SettingsModal
+        <FlightSheet
+          focusLocation={focusLocation}
+          flights={flights}
+          nearbyAirports={nearbyAirports}
+          activeAirport={activeAirport}
+          board={effectiveBoard}
+          boardMode={usingAirlabs ? 'airlabs' : 'adsb'}
+          boardLoading={boardLoading}
+          activeTab={activeTab}
+          selectedHex={selectedHex}
+          dataSource={dataSource}
+          lastUpdated={lastUpdated}
+          isPaused={isPaused}
+          error={error}
           settings={settings}
-          onChange={handleSettingsChange}
-          onClose={() => setSettingsOpen(false)}
+          hiddenOnMobile={Boolean(selectedFlight)}
+          onTabChange={setActiveTab}
+          onSelectFlight={handleSelectFlight}
+          onSelectAirport={handleSelectAirport}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
-      )}
+
+        {selectedFlight && (
+          <FlightDetail
+            flight={selectedFlight}
+            settings={settings}
+            followSelected={followSelected}
+            onToggleFollow={() => setFollowSelected((v) => !v)}
+            onFitTrack={handleFitTrack}
+            onClose={() => handleSelectFlight(null)}
+            onEnriched={applySingleEnrichment}
+          />
+        )}
+
+        {settingsOpen && (
+          <SettingsModal
+            settings={settings}
+            onChange={handleSettingsChange}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
+      </div>
     </div>
   );
 }

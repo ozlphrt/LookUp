@@ -21,14 +21,14 @@ export function SettingsModal({ settings, onChange, onClose }: SettingsModalProp
 
   return (
     <div
-      className="fixed inset-0 z-[900] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[900] pointer-events-auto bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Radar Settings"
     >
       <div
-        className="lu-modal-surface rounded-[28px] w-full max-w-md p-6 space-y-5"
+        className="lu-modal-surface rounded-[28px] w-full max-w-md max-h-[calc(100%-24px)] overflow-y-auto p-6 space-y-5"
         onClick={(e) => e.stopPropagation()}
         style={{ color: 'var(--lu-text-primary)' }}
       >
@@ -209,7 +209,7 @@ export function SettingsModal({ settings, onChange, onClose }: SettingsModalProp
               value={settings.airlabsApiKey}
               onChange={(e) => onChange({ ...settings, airlabsApiKey: e.target.value })}
               placeholder="Paste free AirLabs key for gates & schedules"
-              className="w-full h-10 pl-3.5 pr-10 rounded-xl text-[13px] tabular-nums focus:outline-none placeholder:text-[var(--lu-text-muted)]"
+              className="w-full h-10 pl-3.5 pr-10 rounded-xl text-[16px] sm:text-[13px] tabular-nums focus:outline-none placeholder:text-[var(--lu-text-muted)]"
               style={{
                 background: 'var(--lu-pill-bg)',
                 border: '1px solid var(--lu-border-subtle)',

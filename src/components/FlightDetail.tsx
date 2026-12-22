@@ -237,7 +237,7 @@ export function FlightDetail({
       <section
         data-hud="detail"
         aria-label={`Selected flight ${displayId} summary`}
-        className="lu-sheet-surface lu-sheet-surface-card lu-sheet-transition fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-[720px] rounded-t-[26px] z-[550] px-5 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]"
+        className="lu-sheet-surface lu-sheet-surface-card lu-sheet-transition pointer-events-auto max-w-full fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-[720px] rounded-t-[26px] z-[550] px-5 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]"
       >
         <button
           type="button"
@@ -294,7 +294,7 @@ export function FlightDetail({
     <section
       data-hud="detail"
       aria-label={`Flight details for ${displayId}`}
-      className="lu-sheet-surface lu-sheet-surface-card lu-sheet-transition fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-[720px] rounded-t-[32px] z-[550] pb-[max(16px,env(safe-area-inset-bottom))]"
+      className="lu-sheet-surface lu-sheet-surface-card lu-sheet-transition pointer-events-auto max-w-full max-h-[calc(100%-76px)] overflow-y-auto fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-[720px] rounded-t-[32px] z-[550] pb-[max(16px,env(safe-area-inset-bottom))]"
     >
       {/* Drag Handle */}
       <button

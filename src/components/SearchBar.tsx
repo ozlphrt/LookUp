@@ -303,7 +303,7 @@ export function SearchBar({
               aria-label="Search city or airport"
               aria-expanded={isOpen}
               aria-autocomplete="list"
-              className="flex-1 min-w-0 bg-transparent text-[15px] font-normal focus:outline-none placeholder:text-[var(--lu-text-secondary)]"
+              className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-[15px] font-normal focus:outline-none placeholder:text-[var(--lu-text-secondary)]"
               style={{ color: 'var(--lu-text-primary)' }}
             />
             {query && (

@@ -136,7 +136,7 @@ export function FlightSheet({
     <aside
       data-hud="sheet"
       aria-label="Nearby flights and airport board"
-      className={`fixed z-[500] lu-sheet-surface lu-sheet-surface-card lu-sheet-transition ${
+      className={`fixed z-[500] pointer-events-auto max-w-full max-h-[calc(100%-76px)] lu-sheet-surface lu-sheet-surface-card lu-sheet-transition ${
         hiddenOnMobile ? 'hidden md:flex' : 'flex'
       } flex-col overflow-hidden
         bottom-0 left-0 right-0 rounded-t-[28px] md:rounded-[24px] ${snapHeightClass}
@@ -354,7 +354,7 @@ export function FlightSheet({
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
                   placeholder="Filter flight, airline, type, route…"
-                  className="w-full h-9 pl-9 pr-3 rounded-full text-[13px] focus:outline-none placeholder:text-[var(--lu-text-muted)]"
+                  className="w-full h-9 pl-9 pr-3 rounded-full text-[16px] sm:text-[13px] focus:outline-none placeholder:text-[var(--lu-text-muted)]"
                   style={{
                     background: 'var(--lu-pill-bg)',
                     border: '1px solid var(--lu-border-subtle)',
